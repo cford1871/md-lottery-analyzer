@@ -1,0 +1,1728 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+<title>MD–VA Lottery Engine</title>
+<style>
+:root{
+  --bg:#101114;
+  --card:#191B20;
+  --card2:#23262D;
+  --blue:#4D84FF;
+  --green:#31CF91;
+  --text:#F7F7F8;
+  --muted:#AEB4BF;
+  --red:#FF6B6B;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-tap-highlight-color:transparent;
+  min-height:100vh;
+  display:flex;
+  justify-content:center;
+}
+#app{
+  width:100%;
+  max-width:520px;
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  padding-bottom:calc(64px + env(safe-area-inset-bottom));
+}
+header.app-header{
+  padding:20px 16px 12px 16px;
+  text-align:center;
+  border-bottom:1px solid var(--card2);
+}
+header.app-header h1{
+  margin:0;
+  font-size:1.35rem;
+  letter-spacing:0.3px;
+  color:var(--text);
+}
+header.app-header .subtitle{
+  margin:6px 0 0 0;
+  color:var(--muted);
+  font-size:0.85rem;
+  line-height:1.4;
+}
+main.tab-panel{
+  display:none;
+  flex:1;
+  padding:16px;
+  padding-bottom:8px;
+}
+main.tab-panel.active{display:block;}
+.section{
+  background:var(--card);
+  border-radius:16px;
+  padding:14px;
+  margin-bottom:14px;
+}
+.section h2{
+  font-size:0.75rem;
+  text-transform:uppercase;
+  letter-spacing:0.08em;
+  color:var(--muted);
+  margin:0 0 10px 0;
+}
+.section h3{
+  font-size:0.95rem;
+  color:var(--text);
+  margin:0 0 8px 0;
+}
+select, textarea, input[type="text"]{
+  width:100%;
+  background:var(--card2);
+  color:var(--text);
+  border:1px solid #2c2f37;
+  border-radius:12px;
+  padding:12px;
+  font-size:1rem;
+  font-family:inherit;
+}
+select{appearance:none;-webkit-appearance:none;}
+textarea{
+  min-height:110px;
+  resize:vertical;
+  line-height:1.5;
+}
+.mode-toggle{display:flex;gap:10px;}
+.mode-btn{
+  flex:1;
+  padding:16px 10px;
+  border-radius:14px;
+  border:2px solid var(--card2);
+  background:var(--card2);
+  color:var(--text);
+  font-size:1rem;
+  font-weight:600;
+  min-height:52px;
+}
+.mode-btn.active{
+  border-color:var(--blue);
+  background:rgba(77,132,255,0.15);
+  color:var(--blue);
+}
+.mode-btn.active.random-active{
+  border-color:var(--green);
+  background:rgba(49,207,145,0.15);
+  color:var(--green);
+}
+.btn{
+  width:100%;
+  padding:15px 12px;
+  border-radius:14px;
+  border:none;
+  font-size:1rem;
+  font-weight:600;
+  min-height:52px;
+  margin-top:10px;
+  color:var(--text);
+  background:var(--card2);
+}
+.btn:first-child{margin-top:0;}
+.btn-primary{background:var(--blue);color:#fff;}
+.btn-danger{background:transparent;border:1px solid var(--red);color:var(--red);}
+.btn-secondary{background:var(--card2);border:1px solid #2c2f37;}
+.btn-small{
+  padding:10px 12px;
+  min-height:40px;
+  font-size:0.85rem;
+  margin-top:8px;
+}
+.link-btn{
+  background:none;
+  border:none;
+  color:var(--blue);
+  font-size:0.8rem;
+  padding:8px 0 0 0;
+  text-decoration:underline;
+}
+.btn-row{display:flex;gap:10px;}
+.btn-row .btn{margin-top:0;}
+label.field-label{
+  display:block;
+  font-size:0.8rem;
+  color:var(--muted);
+  margin-bottom:6px;
+}
+.pred-cards{display:flex;flex-direction:column;gap:10px;}
+.pred-card{
+  background:var(--card2);
+  border-radius:16px;
+  padding:16px;
+  text-align:center;
+}
+.pred-card .pred-label{color:var(--muted);font-size:0.75rem;text-transform:uppercase;letter-spacing:0.06em;}
+.pred-card .pred-number{
+  font-size:2.6rem;
+  font-weight:700;
+  letter-spacing:0.06em;
+  color:var(--text);
+  margin:6px 0;
+  font-variant-numeric:tabular-nums;
+}
+.pred-card .pred-score-label{color:var(--muted);font-size:0.75rem;margin-top:4px;}
+.pred-card .pred-score{font-size:1.3rem;font-weight:700;color:var(--blue);}
+.pred-card.random .pred-score{color:var(--green);}
+.stat-list{list-style:none;margin:0;padding:0;}
+.stat-list li{
+  display:flex;
+  justify-content:space-between;
+  padding:8px 0;
+  border-bottom:1px solid #2a2d34;
+  font-size:0.88rem;
+}
+.stat-list li:last-child{border-bottom:none;}
+.stat-list .stat-label{color:var(--muted);}
+.stat-list .stat-value{color:var(--text);font-weight:600;}
+.compare-grid{display:flex;gap:10px;}
+.compare-col{flex:1;background:var(--card2);border-radius:12px;padding:10px;text-align:center;}
+.compare-col h4{margin:0 0 8px 0;font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;}
+.compare-col .num{font-size:1.15rem;font-weight:700;margin:2px 0;font-variant-numeric:tabular-nums;}
+.bar-row{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+.bar-row .bar-label{width:26px;flex-shrink:0;font-size:0.8rem;color:var(--muted);text-align:right;}
+.bar-track{flex:1;background:var(--card);border-radius:6px;height:16px;overflow:hidden;}
+.bar-fill{height:100%;background:var(--blue);border-radius:6px;}
+.bar-row .bar-val{width:32px;flex-shrink:0;font-size:0.72rem;color:var(--muted);}
+.history-list{list-style:none;margin:0;padding:0;max-height:220px;overflow-y:auto;}
+.history-list li{
+  display:inline-block;
+  background:var(--card2);
+  padding:6px 10px;
+  border-radius:8px;
+  margin:0 6px 6px 0;
+  font-size:0.9rem;
+  font-variant-numeric:tabular-nums;
+}
+.pred-history-item{
+  background:var(--card2);
+  border-radius:12px;
+  padding:12px;
+  margin-bottom:10px;
+}
+.pred-history-item .meta{font-size:0.72rem;color:var(--muted);margin-bottom:6px;}
+.pred-history-item .picks{font-weight:700;font-size:1.05rem;margin-bottom:8px;font-variant-numeric:tabular-nums;}
+.pred-history-item .actual-row{display:flex;gap:8px;margin-top:8px;}
+.pred-history-item .actual-row input{flex:1;}
+.pred-history-item .result-line{font-size:0.82rem;color:var(--green);margin-top:8px;}
+.pred-history-item .result-line.miss{color:var(--muted);}
+.empty-note{color:var(--muted);font-size:0.85rem;text-align:center;padding:10px 0;}
+.window-select{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;}
+.window-select button{
+  flex:1;
+  min-width:56px;
+  padding:8px 4px;
+  border-radius:10px;
+  border:1px solid var(--card2);
+  background:var(--card2);
+  color:var(--muted);
+  font-size:0.78rem;
+}
+.window-select button.active{border-color:var(--blue);color:var(--blue);background:rgba(77,132,255,0.12);}
+.toast{
+  position:fixed;
+  bottom:calc(76px + env(safe-area-inset-bottom));
+  left:50%;
+  transform:translateX(-50%);
+  background:var(--card2);
+  color:var(--text);
+  padding:10px 16px;
+  border-radius:12px;
+  font-size:0.85rem;
+  box-shadow:0 4px 14px rgba(0,0,0,0.4);
+  z-index:50;
+  max-width:90%;
+  text-align:center;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity 0.2s ease;
+}
+.toast.show{opacity:1;}
+footer.disclaimer{
+  padding:10px 16px;
+  font-size:0.68rem;
+  color:var(--muted);
+  text-align:center;
+  line-height:1.4;
+  border-top:1px solid var(--card2);
+}
+nav.bottom-nav{
+  position:fixed;
+  bottom:0;
+  left:0;
+  right:0;
+  display:flex;
+  justify-content:center;
+  background:var(--card);
+  border-top:1px solid var(--card2);
+  padding-bottom:env(safe-area-inset-bottom);
+  z-index:40;
+}
+nav.bottom-nav .nav-inner{
+  display:flex;
+  width:100%;
+  max-width:520px;
+}
+.nav-btn{
+  flex:1;
+  background:none;
+  border:none;
+  color:var(--muted);
+  padding:10px 4px 8px 4px;
+  font-size:0.7rem;
+  min-height:56px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+}
+.nav-btn .dot{width:6px;height:6px;border-radius:50%;background:transparent;}
+.nav-btn.active{color:var(--blue);}
+.nav-btn.active .dot{background:var(--blue);}
+.two-col{display:flex;gap:10px;}
+.two-col > div{flex:1;}
+.small-muted{color:var(--muted);font-size:0.78rem;}
+.confirm-box{background:var(--card2);border-radius:12px;padding:12px;margin-top:10px;}
+.confirm-box p{margin:0 0 10px 0;font-size:0.85rem;}
+.hidden{display:none !important;}
+.file-input-wrap{margin-top:8px;}
+input[type="file"]{color:var(--muted);font-size:0.8rem;width:100%;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header class="app-header">
+    <h1>MD–VA Lottery Engine</h1>
+    <p class="subtitle">Pick 3 + Cash Pop<br>Predictive + Random</p>
+  </header>
+
+  <!-- ================= MACHINE TAB ================= -->
+  <main id="tab-machine" class="tab-panel active">
+
+    <div class="section">
+      <h2>Game</h2>
+      <select id="gameSelect"></select>
+    </div>
+
+    <div class="section">
+      <h2>Machine Mode</h2>
+      <div class="mode-toggle">
+        <button id="modePredictiveBtn" class="mode-btn active">Predictive</button>
+        <button id="modeRandomBtn" class="mode-btn">Random</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>Recent Draws</h2>
+      <label class="field-label" id="drawsHint">One result per line, most recent first.</label>
+      <textarea id="drawsInput" placeholder="462&#10;228&#10;953&#10;280&#10;792"></textarea>
+      <button id="autoSyncBtn" class="link-btn">Try Auto-Sync (Beta)</button>
+      <button id="generateBtn" class="btn btn-primary">Generate Next Set</button>
+      <button id="clearBtn" class="btn btn-danger">Clear</button>
+      <button id="saveHistoryBtn" class="btn btn-secondary">Save History</button>
+      <div id="clearConfirmBox" class="confirm-box hidden">
+        <p>Permanently delete saved history for this game?</p>
+        <div class="btn-row">
+          <button id="clearConfirmYes" class="btn btn-danger btn-small">Delete</button>
+          <button id="clearConfirmNo" class="btn btn-secondary btn-small">Cancel</button>
+        </div>
+      </div>
+      <div id="saveStatus" class="small-muted" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="section" id="predictionsSection" style="display:none;">
+      <h2 id="predictionsHeading">Predictions</h2>
+      <div class="pred-cards" id="predictionsOutput"></div>
+    </div>
+
+    <div class="section" id="machineAnalysisSection" style="display:none;">
+      <h2>Machine Analysis</h2>
+      <ul class="stat-list" id="machineAnalysisList"></ul>
+    </div>
+
+    <div class="section" id="comparisonSection" style="display:none;">
+      <h2>Machine Comparison</h2>
+      <div class="compare-grid">
+        <div class="compare-col">
+          <h4>Predictive Set</h4>
+          <div id="comparePredictive"></div>
+        </div>
+        <div class="compare-col">
+          <h4>Random Control Set</h4>
+          <div id="compareRandom"></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ================= HISTORY TAB ================= -->
+  <main id="tab-history" class="tab-panel">
+
+    <div class="section">
+      <h2>Saved Draw History</h2>
+      <div class="small-muted" id="savedHistoryCount" style="margin-bottom:8px;"></div>
+      <ul class="history-list" id="savedHistoryList"></ul>
+      <div class="empty-note" id="savedHistoryEmpty">No saved history yet for this game.</div>
+    </div>
+
+    <div class="section">
+      <h2>Prediction History</h2>
+      <div id="predictionHistoryList"></div>
+      <div class="empty-note" id="predictionHistoryEmpty">No predictions generated yet.</div>
+    </div>
+
+    <div class="section">
+      <h2>Data Backup</h2>
+      <button id="exportDataBtn" class="btn btn-secondary">Export Data</button>
+      <div class="file-input-wrap">
+        <label class="field-label">Import Data (JSON file)</label>
+        <input type="file" id="importDataFile" accept="application/json" />
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ================= ANALYSIS TAB ================= -->
+  <main id="tab-analysis" class="tab-panel">
+
+    <div class="section">
+      <h2>Time Window</h2>
+      <div class="window-select" id="windowSelect">
+        <button data-window="10">Last 10</button>
+        <button data-window="25">Last 25</button>
+        <button data-window="50" class="active">Last 50</button>
+        <button data-window="100">Last 100</button>
+        <button data-window="all">All</button>
+      </div>
+      <div class="small-muted" id="windowDrawCount"></div>
+    </div>
+
+    <div class="section" id="heatmapSection">
+      <h2>Heat Map</h2>
+      <div id="heatmapContainer"></div>
+    </div>
+
+    <div class="section" id="analysisDetailSection">
+      <h2>Machine Analysis Details</h2>
+      <ul class="stat-list" id="analysisDetailList"></ul>
+    </div>
+
+  </main>
+
+  <!-- ================= PERFORMANCE TAB ================= -->
+  <main id="tab-performance" class="tab-panel">
+
+    <div class="section">
+      <h2>Machine Performance</h2>
+      <ul class="stat-list" id="performanceList"></ul>
+    </div>
+
+    <div class="section">
+      <h2>Position Accuracy</h2>
+      <ul class="stat-list" id="positionAccuracyList"></ul>
+    </div>
+
+    <div class="section">
+      <h2>Backtest</h2>
+      <p class="small-muted">Walk-forward test: each historical draw is predicted using only draws before it. No future data is used.</p>
+      <button id="runBacktestBtn" class="btn btn-primary">Run Backtest</button>
+      <ul class="stat-list" id="backtestResults" style="margin-top:10px;"></ul>
+      <div class="empty-note" id="backtestEmpty">Run a backtest to see results.</div>
+    </div>
+
+  </main>
+
+  <footer class="disclaimer">
+    Statistical analysis and simulation only. Lottery drawings are random. Machine Scores rank model candidates and are not probabilities or guarantees of winning.
+  </footer>
+
+  <nav class="bottom-nav">
+    <div class="nav-inner">
+      <button class="nav-btn active" data-tab="machine"><span class="dot"></span>Machine</button>
+      <button class="nav-btn" data-tab="history"><span class="dot"></span>History</button>
+      <button class="nav-btn" data-tab="analysis"><span class="dot"></span>Analysis</button>
+      <button class="nav-btn" data-tab="performance"><span class="dot"></span>Performance</button>
+    </div>
+  </nav>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* =========================================================
+   CONFIG
+   ========================================================= */
+var GAMES = {
+  "md-pick3-midday": { label:"Maryland Pick 3 — Midday", type:"pick3" },
+  "md-pick3-evening": { label:"Maryland Pick 3 — Evening", type:"pick3" },
+  "va-pick3-day": { label:"Virginia Pick 3 — Day", type:"pick3" },
+  "va-pick3-night": { label:"Virginia Pick 3 — Night", type:"pick3" },
+  "md-cashpop": { label:"Maryland Cash Pop", type:"cashpop" },
+  "va-cashpop": { label:"Virginia Cash Pop", type:"cashpop" }
+};
+var GAME_ORDER = ["md-pick3-midday","md-pick3-evening","va-pick3-day","va-pick3-night","md-cashpop","va-cashpop"];
+
+/* Pick 3 scoring weights. Kept isolated so they are easy to tune later.
+   These weights do not represent a proven statistical edge. */
+var PICK3_WEIGHTS = {
+  positionFrequency: 0.20,
+  recency: 0.15,
+  transition: 0.15,
+  pair: 0.10,
+  sum: 0.10,
+  evenOdd: 0.05,
+  highLow: 0.05,
+  doubleTriple: 0.05,
+  gap: 0.05,
+  recurrence: 0.05,
+  similarity: 0.05
+};
+
+/* Cash Pop scoring weights. */
+var CASHPOP_WEIGHTS = {
+  overallFrequency: 0.15,
+  recency: 0.20,
+  windowFrequency: 0.20,
+  timeSinceLast: 0.15,
+  transition: 0.15,
+  repeat: 0.10,
+  hotCold: 0.05
+};
+
+var RECENCY_DECAY = 0.96;
+
+/* =========================================================
+   STATE
+   ========================================================= */
+var state = {
+  currentGame: GAME_ORDER[0],
+  mode: "predictive",
+  analysisWindow: "50",
+  lastGenerated: null /* { predictive:[...], random:[...] } */
+};
+
+/* =========================================================
+   STORAGE
+   ========================================================= */
+var STORAGE_PREFIX = "mdva_";
+
+function historyKey(gameKey){ return STORAGE_PREFIX + "history_" + gameKey; }
+function predictionsKey(gameKey){ return STORAGE_PREFIX + "predictions_" + gameKey; }
+
+function loadHistory(gameKey){
+  try{
+    var raw = localStorage.getItem(historyKey(gameKey));
+    return raw ? JSON.parse(raw) : [];
+  }catch(e){ return []; }
+}
+function storeHistory(gameKey, arr){
+  try{ localStorage.setItem(historyKey(gameKey), JSON.stringify(arr)); }catch(e){}
+}
+function loadPredictions(gameKey){
+  try{
+    var raw = localStorage.getItem(predictionsKey(gameKey));
+    return raw ? JSON.parse(raw) : [];
+  }catch(e){ return []; }
+}
+function storePredictions(gameKey, arr){
+  try{ localStorage.setItem(predictionsKey(gameKey), JSON.stringify(arr)); }catch(e){}
+}
+
+/* =========================================================
+   UTIL
+   ========================================================= */
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+function clamp(v,min,max){ return Math.min(max, Math.max(min, v)); }
+function secureRandomInt(maxExclusive){
+  if(window.crypto && window.crypto.getRandomValues){
+    var range = maxExclusive;
+    var maxUint = Math.floor(0xFFFFFFFF / range) * range;
+    var buf = new Uint32Array(1);
+    var x;
+    do{ window.crypto.getRandomValues(buf); x = buf[0]; }while(x >= maxUint);
+    return x % range;
+  }
+  return Math.floor(Math.random() * maxExclusive);
+}
+function showToast(msg){
+  var t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(function(){ t.classList.remove("show"); }, 2600);
+}
+function formatDate(iso){
+  var d = new Date(iso);
+  if(isNaN(d.getTime())) return "";
+  return d.toLocaleDateString(undefined,{month:"short",day:"numeric"}) + " " +
+         d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});
+}
+
+/* =========================================================
+   PARSING (forgiving import parser)
+   ========================================================= */
+function parseDrawsInput(text, gameType){
+  var tokens = text.split(/[\s,]+/).map(function(t){ return t.trim(); }).filter(Boolean);
+  var valid = [];
+  var rejected = 0;
+  tokens.forEach(function(tok){
+    if(gameType === "pick3"){
+      if(/^\d{1,3}$/.test(tok)){
+        var padded = tok.length < 3 ? tok.padStart(3,"0") : tok;
+        valid.push(padded);
+      } else {
+        rejected++;
+      }
+    } else { /* cashpop */
+      if(/^\d{1,2}$/.test(tok)){
+        var n = parseInt(tok,10);
+        if(n >= 1 && n <= 15){ valid.push(String(n)); }
+        else { rejected++; }
+      } else {
+        rejected++;
+      }
+    }
+  });
+  return { valid: valid, rejected: rejected };
+}
+
+/* =========================================================
+   PICK 3 ENGINE
+   ========================================================= */
+function digitsOf(pick3str){ return [pick3str.charCodeAt(0)-48, pick3str.charCodeAt(1)-48, pick3str.charCodeAt(2)-48]; }
+function sumOf(pick3str){ var d = digitsOf(pick3str); return d[0]+d[1]+d[2]; }
+function eoPattern(pick3str){ return digitsOf(pick3str).map(function(d){ return d%2===0?"E":"O"; }).join(""); }
+function hlPattern(pick3str){ return digitsOf(pick3str).map(function(d){ return d>=5?"H":"L"; }).join(""); }
+function isTriple(pick3str){ return pick3str[0]===pick3str[1] && pick3str[1]===pick3str[2]; }
+function isDouble(pick3str){
+  if(isTriple(pick3str)) return false;
+  return pick3str[0]===pick3str[1] || pick3str[1]===pick3str[2] || pick3str[0]===pick3str[2];
+}
+function gapValue(pick3str){
+  var d = digitsOf(pick3str);
+  return (Math.abs(d[0]-d[1]) + Math.abs(d[1]-d[2]) + Math.abs(d[0]-d[2])) / 3;
+}
+function sharedDigitCount(aStr, bStr){
+  var a = digitsOf(aStr).slice(), b = digitsOf(bStr).slice();
+  var shared = 0;
+  for(var i=0;i<a.length;i++){
+    var idx = b.indexOf(a[i]);
+    if(idx !== -1){ shared++; b.splice(idx,1); }
+  }
+  return shared;
+}
+
+function buildPick3Stats(history){
+  /* history: array of 3-digit strings, index 0 = most recent */
+  var len = history.length;
+  var distWindow = history.slice(0, Math.min(100, len));
+  var dwLen = distWindow.length;
+
+  var posCount = [{}, {}, {}]; /* posCount[p][digit] = count over full history */
+  var decayedCount = [{}, {}, {}];
+  var decayedTotal = 0;
+  for(var i=0;i<len;i++){
+    var d = digitsOf(history[i]);
+    var w = Math.pow(RECENCY_DECAY, i);
+    decayedTotal += w;
+    for(var p=0;p<3;p++){
+      posCount[p][d[p]] = (posCount[p][d[p]] || 0) + 1;
+      decayedCount[p][d[p]] = (decayedCount[p][d[p]] || 0) + w;
+    }
+  }
+
+  var transitions = [{}, {}, {}]; /* transitions[p][from][to] = count */
+  var transitionTotals = [{}, {}, {}];
+  for(var i2 = len-1; i2 >= 1; i2--){
+    var fromD = digitsOf(history[i2]);
+    var toD = digitsOf(history[i2-1]);
+    for(var p2=0;p2<3;p2++){
+      var f = fromD[p2], t = toD[p2];
+      transitions[p2][f] = transitions[p2][f] || {};
+      transitions[p2][f][t] = (transitions[p2][f][t] || 0) + 1;
+      transitionTotals[p2][f] = (transitionTotals[p2][f] || 0) + 1;
+    }
+  }
+
+  var pairCounts = { p12:{}, p23:{}, p13:{} };
+  var sumHist = {};
+  var eoHist = {};
+  var hlHist = {};
+  var tripleCount = 0, doubleCount = 0;
+  var gapSum = 0;
+  for(var j=0;j<dwLen;j++){
+    var s = distWindow[j];
+    var p12 = s[0]+s[1], p23 = s[1]+s[2], p13 = s[0]+s[2];
+    pairCounts.p12[p12] = (pairCounts.p12[p12]||0)+1;
+    pairCounts.p23[p23] = (pairCounts.p23[p23]||0)+1;
+    pairCounts.p13[p13] = (pairCounts.p13[p13]||0)+1;
+    var sm = sumOf(s);
+    sumHist[sm] = (sumHist[sm]||0)+1;
+    var eo = eoPattern(s);
+    eoHist[eo] = (eoHist[eo]||0)+1;
+    var hl = hlPattern(s);
+    hlHist[hl] = (hlHist[hl]||0)+1;
+    if(isTriple(s)) tripleCount++;
+    else if(isDouble(s)) doubleCount++;
+    gapSum += gapValue(s);
+  }
+  var avgGap = dwLen > 0 ? gapSum/dwLen : 4.5;
+  var tripleRate = dwLen > 0 ? tripleCount/dwLen : 0.01;
+  var doubleRate = dwLen > 0 ? doubleCount/dwLen : 0.27;
+  var singleRate = clamp(1 - tripleRate - doubleRate, 0, 1);
+
+  var recentForSim = history.slice(0, Math.min(10, len));
+  var idealSim = 0;
+  if(dwLen > 1){
+    var simSum = 0, simCount = 0;
+    for(var k=1;k<dwLen;k++){
+      simSum += sharedDigitCount(distWindow[k-1], distWindow[k]);
+      simCount++;
+    }
+    idealSim = simCount > 0 ? (simSum/simCount)/3 : 0.5;
+  } else {
+    idealSim = 0.5;
+  }
+
+  var lastDigits = len > 0 ? digitsOf(history[0]) : null;
+
+  return {
+    len: len, dwLen: dwLen, distWindow: distWindow, posCount: posCount,
+    decayedCount: decayedCount, decayedTotal: decayedTotal,
+    transitions: transitions, transitionTotals: transitionTotals,
+    pairCounts: pairCounts, sumHist: sumHist, eoHist: eoHist, hlHist: hlHist,
+    tripleRate: tripleRate, doubleRate: doubleRate, singleRate: singleRate,
+    avgGap: avgGap, idealSim: idealSim, recentForSim: recentForSim, lastDigits: lastDigits
+  };
+}
+
+function scorePick3Candidate(cand, stats){
+  var d = digitsOf(cand);
+  var len = stats.len;
+
+  var posFreqScore = 0;
+  if(len > 0){
+    for(var p=0;p<3;p++){ posFreqScore += (stats.posCount[p][d[p]] || 0) / len; }
+    posFreqScore /= 3;
+  } else { posFreqScore = 0.1; }
+
+  var recencyScore = 0;
+  if(stats.decayedTotal > 0){
+    for(var p2=0;p2<3;p2++){ recencyScore += (stats.decayedCount[p2][d[p2]] || 0) / stats.decayedTotal; }
+    recencyScore /= 3;
+  } else { recencyScore = 0.1; }
+
+  var transitionScore = 0;
+  if(stats.lastDigits){
+    for(var p3=0;p3<3;p3++){
+      var from = stats.lastDigits[p3];
+      var total = stats.transitionTotals[p3][from];
+      if(total){
+        var t = (stats.transitions[p3][from] && stats.transitions[p3][from][d[p3]]) || 0;
+        transitionScore += t/total;
+      } else {
+        transitionScore += 0.1;
+      }
+    }
+    transitionScore /= 3;
+  } else { transitionScore = 0.1; }
+
+  var pairScore = 0;
+  if(stats.dwLen > 0){
+    var p12 = cand[0]+cand[1], p23 = cand[1]+cand[2], p13 = cand[0]+cand[2];
+    pairScore = ((stats.pairCounts.p12[p12]||0) + (stats.pairCounts.p23[p23]||0) + (stats.pairCounts.p13[p13]||0)) / (3*stats.dwLen);
+  } else { pairScore = 0.01; }
+
+  var sumScore = stats.dwLen > 0 ? ((stats.sumHist[sumOf(cand)]||0) / stats.dwLen) : (1/28);
+  var eoScore = stats.dwLen > 0 ? ((stats.eoHist[eoPattern(cand)]||0) / stats.dwLen) : (1/8);
+  var hlScore = stats.dwLen > 0 ? ((stats.hlHist[hlPattern(cand)]||0) / stats.dwLen) : (1/8);
+
+  var dtScore;
+  if(isTriple(cand)) dtScore = stats.tripleRate;
+  else if(isDouble(cand)) dtScore = stats.doubleRate;
+  else dtScore = stats.singleRate;
+
+  var gScore = clamp(1 - Math.abs(gapValue(cand) - stats.avgGap)/9, 0, 1);
+
+  var occurrences = 0;
+  for(var i=0;i<stats.dwLen;i++){ if(stats.distWindow[i] === cand) occurrences++; }
+  var recurrenceScore = occurrences > 0 ? clamp(0.5 + occurrences*0.15, 0, 1) : 0.4;
+
+  var simScore = 0.5;
+  if(stats.recentForSim.length > 0){
+    var simSum = 0;
+    for(var k=0;k<stats.recentForSim.length;k++){ simSum += sharedDigitCount(cand, stats.recentForSim[k]); }
+    var avgSim = (simSum/stats.recentForSim.length)/3;
+    simScore = clamp(1 - Math.abs(avgSim - stats.idealSim), 0, 1);
+  }
+
+  var composite =
+    PICK3_WEIGHTS.positionFrequency * posFreqScore +
+    PICK3_WEIGHTS.recency * recencyScore +
+    PICK3_WEIGHTS.transition * transitionScore +
+    PICK3_WEIGHTS.pair * pairScore +
+    PICK3_WEIGHTS.sum * sumScore +
+    PICK3_WEIGHTS.evenOdd * eoScore +
+    PICK3_WEIGHTS.highLow * hlScore +
+    PICK3_WEIGHTS.doubleTriple * dtScore +
+    PICK3_WEIGHTS.gap * gScore +
+    PICK3_WEIGHTS.recurrence * recurrenceScore +
+    PICK3_WEIGHTS.similarity * simScore;
+
+  return composite;
+}
+
+function rankPick3Candidates(history){
+  var stats = buildPick3Stats(history);
+  var results = [];
+  for(var n=0;n<1000;n++){
+    var cand = String(n).padStart(3,"0");
+    var score = scorePick3Candidate(cand, stats);
+    results.push({ value: cand, composite: score });
+  }
+  results.sort(function(a,b){ return b.composite - a.composite; });
+  return { ranked: results, stats: stats };
+}
+
+function displayScoresFromComposite(rankedTop){
+  /* Map composite scores (0..1) of the top N to a readable 60-99 display range */
+  if(rankedTop.length === 0) return [];
+  var max = rankedTop[0].composite;
+  var min = rankedTop[rankedTop.length-1].composite;
+  var range = max - min;
+  return rankedTop.map(function(r){
+    var display = range > 0 ? 60 + Math.round(39 * (r.composite - min)/range) : 90;
+    return { value: r.value, score: clamp(display, 1, 99) };
+  });
+}
+
+function getPick3Top3(history){
+  var res = rankPick3Candidates(history);
+  var top10 = res.ranked.slice(0,10);
+  var scored10 = displayScoresFromComposite(top10);
+  return { top3: scored10.slice(0,3), top10: scored10, stats: res.stats };
+}
+
+/* =========================================================
+   CASH POP ENGINE
+   ========================================================= */
+function buildCashPopStats(history){
+  /* history: array of numeric strings "1".."15", index 0 = most recent */
+  var len = history.length;
+  var nums = history.map(function(s){ return parseInt(s,10); });
+
+  var overallCount = {};
+  var decayedCount = {};
+  var decayedTotal = 0;
+  for(var i=0;i<len;i++){
+    var n = nums[i];
+    overallCount[n] = (overallCount[n]||0)+1;
+    var w = Math.pow(RECENCY_DECAY, i);
+    decayedCount[n] = (decayedCount[n]||0) + w;
+    decayedTotal += w;
+  }
+
+  var windows = [
+    { size:10, weight:0.4 }, { size:25, weight:0.3 },
+    { size:50, weight:0.2 }, { size:100, weight:0.1 }
+  ];
+  var windowFreq = {};
+  var usedWeightTotal = 0;
+  var perWindowCounts = [];
+  windows.forEach(function(w){
+    var slice = nums.slice(0, Math.min(w.size, len));
+    if(slice.length === 0) return;
+    usedWeightTotal += w.weight;
+    var counts = {};
+    slice.forEach(function(n){ counts[n] = (counts[n]||0)+1; });
+    perWindowCounts.push({ counts:counts, size:slice.length, weight:w.weight });
+  });
+  for(var v=1; v<=15; v++){
+    var acc = 0;
+    perWindowCounts.forEach(function(pw){
+      acc += pw.weight * ((pw.counts[v]||0)/pw.size);
+    });
+    windowFreq[v] = usedWeightTotal > 0 ? acc/usedWeightTotal : 1/15;
+  }
+
+  var timeSinceLast = {};
+  for(var v2=1; v2<=15; v2++){
+    var idx = nums.indexOf(v2);
+    timeSinceLast[v2] = idx === -1 ? len : idx;
+  }
+
+  var transitions = {};
+  var transitionTotals = {};
+  for(var i2 = len-1; i2 >= 1; i2--){
+    var from = nums[i2], to = nums[i2-1];
+    transitions[from] = transitions[from] || {};
+    transitions[from][to] = (transitions[from][to]||0) + 1;
+    transitionTotals[from] = (transitionTotals[from]||0) + 1;
+  }
+  var lastNum = len > 0 ? nums[0] : null;
+
+  var repeatWindow = nums.slice(0, Math.min(25, len));
+  var repeatCounts = {};
+  repeatWindow.forEach(function(n){ repeatCounts[n] = (repeatCounts[n]||0)+1; });
+
+  return {
+    len: len, overallCount: overallCount, decayedCount: decayedCount, decayedTotal: decayedTotal,
+    windowFreq: windowFreq, timeSinceLast: timeSinceLast,
+    transitions: transitions, transitionTotals: transitionTotals, lastNum: lastNum,
+    repeatCounts: repeatCounts, repeatWindowSize: repeatWindow.length
+  };
+}
+
+function scoreCashPopNumber(n, stats){
+  var overallScore = stats.len > 0 ? (stats.overallCount[n]||0)/stats.len : 1/15;
+  var recencyScore = stats.decayedTotal > 0 ? (stats.decayedCount[n]||0)/stats.decayedTotal : 1/15;
+  var windowScore = stats.windowFreq[n] !== undefined ? stats.windowFreq[n] : 1/15;
+  var timeSinceLastScore = clamp((stats.timeSinceLast[n]||0)/20, 0, 1);
+
+  var transitionScore = 1/15;
+  if(stats.lastNum !== null){
+    var total = stats.transitionTotals[stats.lastNum];
+    if(total){
+      var t = (stats.transitions[stats.lastNum] && stats.transitions[stats.lastNum][n]) || 0;
+      transitionScore = t/total;
+    } else {
+      transitionScore = 1/15;
+    }
+  }
+
+  var repeatScore = stats.repeatWindowSize > 0
+    ? clamp(((stats.repeatCounts[n]||0) - 1)/5, 0, 1)
+    : 0;
+
+  var hotColdScore = (recencyScore*15 + timeSinceLastScore) / 2;
+  hotColdScore = clamp(hotColdScore, 0, 1);
+
+  var composite =
+    CASHPOP_WEIGHTS.overallFrequency * overallScore +
+    CASHPOP_WEIGHTS.recency * recencyScore +
+    CASHPOP_WEIGHTS.windowFrequency * windowScore +
+    CASHPOP_WEIGHTS.timeSinceLast * timeSinceLastScore +
+    CASHPOP_WEIGHTS.transition * transitionScore +
+    CASHPOP_WEIGHTS.repeat * repeatScore +
+    CASHPOP_WEIGHTS.hotCold * hotColdScore;
+
+  return composite;
+}
+
+function rankCashPopCandidates(history){
+  var stats = buildCashPopStats(history);
+  var results = [];
+  for(var n=1;n<=15;n++){
+    results.push({ value: String(n), composite: scoreCashPopNumber(n, stats) });
+  }
+  results.sort(function(a,b){ return b.composite - a.composite; });
+  return { ranked: results, stats: stats };
+}
+
+function getCashPopTop3(history){
+  var res = rankCashPopCandidates(history);
+  var top10 = res.ranked.slice(0,10);
+  var scored10 = displayScoresFromComposite(top10);
+  return { top3: scored10.slice(0,3), top10: scored10, stats: res.stats };
+}
+
+/* =========================================================
+   RANDOM ENGINE (fully independent of history)
+   ========================================================= */
+function randomPick3Set(){
+  var set = new Set();
+  while(set.size < 3){
+    set.add(String(secureRandomInt(1000)).padStart(3,"0"));
+  }
+  return Array.from(set);
+}
+function randomCashPopSet(){
+  var set = new Set();
+  while(set.size < 3){
+    set.add(String(secureRandomInt(15)+1));
+  }
+  return Array.from(set);
+}
+
+/* =========================================================
+   DATA SERVICE (placeholder for future automatic sync)
+   Manual entry always works regardless of these functions.
+   ========================================================= */
+var DataService = {
+  fetchMarylandPick3: function(){ return Promise.reject(new Error("Automatic sync not yet available. Official lottery sites block direct browser requests (CORS). A backend proxy is required.")); },
+  fetchVirginiaPick3: function(){ return Promise.reject(new Error("Automatic sync not yet available. Official lottery sites block direct browser requests (CORS). A backend proxy is required.")); },
+  fetchMarylandCashPop: function(){ return Promise.reject(new Error("Automatic sync not yet available. Official lottery sites block direct browser requests (CORS). A backend proxy is required.")); },
+  fetchVirginiaCashPop: function(){ return Promise.reject(new Error("Automatic sync not yet available. Official lottery sites block direct browser requests (CORS). A backend proxy is required.")); }
+};
+function tryAutoSync(gameKey){
+  var game = GAMES[gameKey];
+  var fn;
+  if(gameKey === "md-pick3-midday" || gameKey === "md-pick3-evening") fn = DataService.fetchMarylandPick3;
+  else if(gameKey === "va-pick3-day" || gameKey === "va-pick3-night") fn = DataService.fetchVirginiaPick3;
+  else if(gameKey === "md-cashpop") fn = DataService.fetchMarylandCashPop;
+  else fn = DataService.fetchVirginiaCashPop;
+
+  fn().then(function(){
+    showToast("Synced.");
+  }).catch(function(err){
+    showToast(err.message || "Auto-sync unavailable. Please paste results manually.");
+  });
+}
+
+/* =========================================================
+   RESULT SCORING
+   ========================================================= */
+function scorePick3Result(prediction, actual){
+  var pd = digitsOf(prediction), ad = digitsOf(actual);
+  var positionsCorrect = 0;
+  for(var i=0;i<3;i++){ if(pd[i]===ad[i]) positionsCorrect++; }
+  var exactHit = positionsCorrect === 3;
+  var boxMatch = pd.slice().sort().join("") === ad.slice().sort().join("");
+  var anyDigitMatch = pd.some(function(d){ return ad.indexOf(d) !== -1; });
+  return { positionsCorrect:positionsCorrect, exactHit:exactHit, boxMatch:boxMatch, anyDigitMatch:anyDigitMatch };
+}
+function scoreCashPopResult(predictions, actual){
+  var hit = predictions.indexOf(String(actual)) !== -1;
+  return { hit: hit };
+}
+
+/* =========================================================
+   RENDERING HELPERS
+   ========================================================= */
+function currentGameType(){ return GAMES[state.currentGame].type; }
+
+function populateGameSelect(){
+  var sel = document.getElementById("gameSelect");
+  sel.innerHTML = "";
+  GAME_ORDER.forEach(function(key){
+    var opt = document.createElement("option");
+    opt.value = key;
+    opt.textContent = GAMES[key].label;
+    sel.appendChild(opt);
+  });
+  sel.value = state.currentGame;
+}
+
+function loadGameIntoUI(){
+  var history = loadHistory(state.currentGame);
+  var textarea = document.getElementById("drawsInput");
+  textarea.value = history.join("\n");
+  var type = currentGameType();
+  document.getElementById("drawsHint").textContent = type === "pick3"
+    ? "One result per line, most recent first (e.g. 792)."
+    : "One result per line, most recent first (numbers 1-15).";
+  textarea.placeholder = type === "pick3" ? "462\n228\n953\n280\n792" : "6\n10\n8\n15\n3";
+  document.getElementById("predictionsSection").style.display = "none";
+  document.getElementById("machineAnalysisSection").style.display = "none";
+  document.getElementById("comparisonSection").style.display = "none";
+  document.getElementById("saveStatus").textContent = "";
+  renderSavedHistory();
+  renderPredictionHistory();
+  renderAnalysisTab();
+  renderPerformanceTab();
+}
+
+function setMode(mode){
+  state.mode = mode;
+  var predBtn = document.getElementById("modePredictiveBtn");
+  var randBtn = document.getElementById("modeRandomBtn");
+  predBtn.classList.toggle("active", mode === "predictive");
+  randBtn.classList.toggle("active", mode === "random");
+  randBtn.classList.toggle("random-active", mode === "random");
+}
+
+/* ---- Generate ---- */
+function handleGenerate(){
+  var type = currentGameType();
+  var history = getWorkingHistoryFromTextarea();
+
+  var predictiveRanked, randomSet;
+  if(type === "pick3"){
+    predictiveRanked = getPick3Top3(history);
+    randomSet = randomPick3Set();
+  } else {
+    predictiveRanked = getCashPopTop3(history);
+    randomSet = randomCashPopSet();
+  }
+
+  var predictiveDisplay = predictiveRanked.top3;
+  var randomDisplay = randomSet.map(function(v){ return { value:v }; });
+
+  state.lastGenerated = {
+    predictive: predictiveDisplay.map(function(p){ return p.value; }),
+    random: randomDisplay.map(function(r){ return r.value; }),
+    stats: predictiveRanked.stats,
+    type: type
+  };
+
+  renderPredictions(type, predictiveDisplay, randomDisplay);
+  renderMachineAnalysis(type, predictiveRanked.stats, history);
+  renderComparison(predictiveDisplay, randomDisplay);
+
+  var record = {
+    id: uid(),
+    ts: new Date().toISOString(),
+    mode: state.mode,
+    predictions: state.mode === "predictive" ? state.lastGenerated.predictive : state.lastGenerated.random,
+    actual: null,
+    scored: false,
+    result: null
+  };
+  var preds = loadPredictions(state.currentGame);
+  preds.unshift(record);
+  storePredictions(state.currentGame, preds);
+  renderPredictionHistory();
+  renderPerformanceTab();
+}
+
+function getWorkingHistoryFromTextarea(){
+  var type = currentGameType();
+  var text = document.getElementById("drawsInput").value;
+  var parsed = parseDrawsInput(text, type);
+  return parsed.valid;
+}
+
+function renderPredictions(type, predictiveDisplay, randomDisplay){
+  var section = document.getElementById("predictionsSection");
+  var heading = document.getElementById("predictionsHeading");
+  var output = document.getElementById("predictionsOutput");
+  section.style.display = "block";
+  output.innerHTML = "";
+
+  var setToShow = state.mode === "predictive" ? predictiveDisplay : randomDisplay;
+  heading.textContent = state.mode === "predictive" ? "Predictions" : "Random Draw";
+
+  setToShow.forEach(function(item, idx){
+    var card = document.createElement("div");
+    card.className = "pred-card" + (state.mode === "random" ? " random" : "");
+    var label = document.createElement("div");
+    label.className = "pred-label";
+    label.textContent = "Prediction " + (idx+1);
+    var number = document.createElement("div");
+    number.className = "pred-number";
+    number.textContent = item.value;
+    var scoreLabel = document.createElement("div");
+    scoreLabel.className = "pred-score-label";
+    scoreLabel.textContent = state.mode === "predictive" ? "Machine Score" : "Random Draw";
+    var score = document.createElement("div");
+    score.className = "pred-score";
+    score.textContent = state.mode === "predictive" ? item.score : "—";
+    card.appendChild(label);
+    card.appendChild(number);
+    if(state.mode === "predictive"){
+      card.appendChild(scoreLabel);
+      card.appendChild(score);
+    } else {
+      card.appendChild(scoreLabel);
+    }
+    output.appendChild(card);
+  });
+}
+
+function renderComparison(predictiveDisplay, randomDisplay){
+  var section = document.getElementById("comparisonSection");
+  section.style.display = "block";
+  var predCol = document.getElementById("comparePredictive");
+  var randCol = document.getElementById("compareRandom");
+  predCol.innerHTML = predictiveDisplay.map(function(p){
+    return '<div class="num">' + p.value + '</div>';
+  }).join("");
+  randCol.innerHTML = randomDisplay.map(function(r){
+    return '<div class="num">' + r.value + '</div>';
+  }).join("");
+}
+
+function renderMachineAnalysis(type, stats, history){
+  var section = document.getElementById("machineAnalysisSection");
+  section.style.display = "block";
+  var list = document.getElementById("machineAnalysisList");
+  list.innerHTML = "";
+
+  function addRow(label, value){
+    var li = document.createElement("li");
+    li.innerHTML = '<span class="stat-label">'+label+'</span><span class="stat-value">'+value+'</span>';
+    list.appendChild(li);
+  }
+
+  if(type === "pick3"){
+    var activeDigits = topDigitsByPosition(stats, 0).concat(topDigitsByPosition(stats,1)).concat(topDigitsByPosition(stats,2));
+    var uniqueActive = Array.from(new Set(activeDigits)).slice(0,5);
+    addRow("Most Active Digits", uniqueActive.join(", ") || "—");
+    addRow("Most Common Sum", topKey(stats.sumHist) !== null ? topKey(stats.sumHist) : "—");
+    addRow("Even / Odd Tendency", topKey(stats.eoHist) || "—");
+    addRow("High / Low Tendency", topKey(stats.hlHist) || "—");
+    addRow("Double Tendency", Math.round(stats.doubleRate*100) + "%");
+    addRow("Repeat Tendency", Math.round(stats.tripleRate*100) + "% triples");
+    addRow("Current Trend", history.length > 0 ? "Last draw: " + history[0] : "No data");
+    addRow("Draws Analyzed", stats.len);
+  } else {
+    var sortedNums = Object.keys(stats.overallCount).sort(function(a,b){ return stats.overallCount[b]-stats.overallCount[a]; });
+    addRow("Most Active Numbers", sortedNums.slice(0,5).join(", ") || "—");
+    addRow("Latest Number", history.length > 0 ? history[0] : "—");
+    addRow("Even / Odd Tendency", evenOddTendencyCashPop(history));
+    addRow("High / Low Tendency", highLowTendencyCashPop(history));
+    addRow("Repeat Tendency", Object.keys(stats.repeatCounts).filter(function(k){ return stats.repeatCounts[k] > 1; }).length + " numbers repeating recently");
+    addRow("Current Trend", history.length > 0 ? "Last draw: " + history[0] : "No data");
+    addRow("Draws Analyzed", stats.len);
+  }
+}
+
+function topDigitsByPosition(stats, pos){
+  var counts = stats.posCount[pos];
+  return Object.keys(counts).sort(function(a,b){ return counts[b]-counts[a]; }).slice(0,2);
+}
+function topKey(histObj){
+  var keys = Object.keys(histObj);
+  if(keys.length === 0) return null;
+  keys.sort(function(a,b){ return histObj[b]-histObj[a]; });
+  return keys[0];
+}
+function evenOddTendencyCashPop(history){
+  if(history.length === 0) return "—";
+  var even=0, odd=0;
+  history.forEach(function(s){ (parseInt(s,10)%2===0) ? even++ : odd++; });
+  return even >= odd ? "Even-leaning ("+even+"/"+history.length+")" : "Odd-leaning ("+odd+"/"+history.length+")";
+}
+function highLowTendencyCashPop(history){
+  if(history.length === 0) return "—";
+  var low=0, high=0;
+  history.forEach(function(s){ (parseInt(s,10) <= 8) ? low++ : high++; });
+  return low >= high ? "Low-leaning ("+low+"/"+history.length+")" : "High-leaning ("+high+"/"+history.length+")";
+}
+
+/* ---- Save / Clear ---- */
+function handleSaveHistory(){
+  var type = currentGameType();
+  var text = document.getElementById("drawsInput").value;
+  var parsed = parseDrawsInput(text, type);
+  storeHistory(state.currentGame, parsed.valid);
+  document.getElementById("saveStatus").textContent =
+    "Imported " + parsed.valid.length + " valid result" + (parsed.valid.length===1?"":"s") +
+    (parsed.rejected > 0 ? ", rejected " + parsed.rejected + " invalid." : ".");
+  renderSavedHistory();
+  showToast("History saved.");
+}
+
+function handleClearRequest(){
+  document.getElementById("clearConfirmBox").classList.remove("hidden");
+}
+function handleClearConfirmed(){
+  storeHistory(state.currentGame, []);
+  document.getElementById("drawsInput").value = "";
+  document.getElementById("clearConfirmBox").classList.add("hidden");
+  document.getElementById("saveStatus").textContent = "History cleared.";
+  renderSavedHistory();
+  showToast("History deleted.");
+}
+function handleClearCancelled(){
+  document.getElementById("clearConfirmBox").classList.add("hidden");
+}
+
+/* ---- Saved history list (History tab) ---- */
+function renderSavedHistory(){
+  var history = loadHistory(state.currentGame);
+  var list = document.getElementById("savedHistoryList");
+  var empty = document.getElementById("savedHistoryEmpty");
+  var countLabel = document.getElementById("savedHistoryCount");
+  countLabel.textContent = GAMES[state.currentGame].label + " — " + history.length + " draws saved";
+  list.innerHTML = "";
+  if(history.length === 0){
+    empty.style.display = "block";
+    return;
+  }
+  empty.style.display = "none";
+  history.forEach(function(v){
+    var li = document.createElement("li");
+    li.textContent = v;
+    list.appendChild(li);
+  });
+}
+
+/* ---- Prediction history (History tab) ---- */
+function renderPredictionHistory(){
+  var preds = loadPredictions(state.currentGame);
+  var container = document.getElementById("predictionHistoryList");
+  var empty = document.getElementById("predictionHistoryEmpty");
+  container.innerHTML = "";
+  if(preds.length === 0){
+    empty.style.display = "block";
+    return;
+  }
+  empty.style.display = "none";
+  var type = currentGameType();
+
+  preds.forEach(function(rec){
+    var item = document.createElement("div");
+    item.className = "pred-history-item";
+
+    var meta = document.createElement("div");
+    meta.className = "meta";
+    meta.textContent = formatDate(rec.ts) + " · " + GAMES[state.currentGame].label + " · " + (rec.mode === "predictive" ? "Predictive" : "Random");
+    item.appendChild(meta);
+
+    var picks = document.createElement("div");
+    picks.className = "picks";
+    picks.textContent = rec.predictions.join("  ·  ");
+    item.appendChild(picks);
+
+    if(rec.scored && rec.result){
+      var resultLine = document.createElement("div");
+      var text;
+      if(type === "pick3"){
+        text = rec.result.map(function(r,i){
+          return "P"+(i+1)+": " + (r.exactHit ? "Exact" : r.boxMatch ? "Box" : r.positionsCorrect + " pos");
+        }).join(" · ");
+      } else {
+        text = rec.result.map(function(r,i){ return "P"+(i+1)+": " + (r.hit ? "Hit" : "Miss"); }).join(" · ");
+      }
+      resultLine.className = "result-line" + (rec.result.some(function(r){ return r.exactHit || r.hit; }) ? "" : " miss");
+      resultLine.textContent = "Actual: " + rec.actual + " — " + text;
+      item.appendChild(resultLine);
+    } else {
+      var row = document.createElement("div");
+      row.className = "actual-row";
+      var input = document.createElement("input");
+      input.type = "text";
+      input.placeholder = type === "pick3" ? "Actual (e.g. 792)" : "Actual (1-15)";
+      var btn = document.createElement("button");
+      btn.className = "btn btn-secondary btn-small";
+      btn.style.margin = "0";
+      btn.style.flex = "0 0 auto";
+      btn.style.width = "auto";
+      btn.style.padding = "0 16px";
+      btn.textContent = "Score";
+      btn.addEventListener("click", function(){
+        scorePredictionRecord(rec.id, input.value.trim());
+      });
+      row.appendChild(input);
+      row.appendChild(btn);
+      item.appendChild(row);
+    }
+
+    container.appendChild(item);
+  });
+}
+
+function scorePredictionRecord(recordId, actualRaw){
+  var type = currentGameType();
+  var preds = loadPredictions(state.currentGame);
+  var rec = preds.find(function(r){ return r.id === recordId; });
+  if(!rec) return;
+
+  if(type === "pick3"){
+    if(!/^\d{1,3}$/.test(actualRaw)){ showToast("Enter a valid 3-digit result."); return; }
+    var actual = actualRaw.padStart(3,"0");
+    rec.actual = actual;
+    rec.result = rec.predictions.map(function(p){ return scorePick3Result(p, actual); });
+  } else {
+    var n = parseInt(actualRaw,10);
+    if(!(n>=1 && n<=15)){ showToast("Enter a number from 1 to 15."); return; }
+    rec.actual = String(n);
+    rec.result = rec.predictions.map(function(){ return scoreCashPopResult(rec.predictions, n); });
+  }
+  rec.scored = true;
+  storePredictions(state.currentGame, preds);
+  renderPredictionHistory();
+  renderPerformanceTab();
+  showToast("Result recorded.");
+}
+
+/* =========================================================
+   ANALYSIS TAB
+   ========================================================= */
+function windowedHistory(){
+  var full = loadHistory(state.currentGame);
+  if(state.analysisWindow === "all") return full;
+  var n = parseInt(state.analysisWindow,10);
+  return full.slice(0, n);
+}
+
+function renderAnalysisTab(){
+  var type = currentGameType();
+  var hist = windowedHistory();
+  document.getElementById("windowDrawCount").textContent = hist.length + " draws in selected window";
+
+  var heatmapContainer = document.getElementById("heatmapContainer");
+  var detailList = document.getElementById("analysisDetailList");
+  heatmapContainer.innerHTML = "";
+  detailList.innerHTML = "";
+
+  function addRow(label, value){
+    var li = document.createElement("li");
+    li.innerHTML = '<span class="stat-label">'+label+'</span><span class="stat-value">'+value+'</span>';
+    detailList.appendChild(li);
+  }
+
+  if(type === "pick3"){
+    var stats = buildPick3Stats(hist);
+    ["First Position","Second Position","Third Position"].forEach(function(title, p){
+      var h3 = document.createElement("h3");
+      h3.textContent = title;
+      h3.style.marginTop = p === 0 ? "0" : "16px";
+      heatmapContainer.appendChild(h3);
+      var maxCount = 0;
+      for(var d=0; d<=9; d++){ maxCount = Math.max(maxCount, stats.posCount[p][d] || 0); }
+      for(var d2=0; d2<=9; d2++){
+        var count = stats.posCount[p][d2] || 0;
+        heatmapContainer.appendChild(makeBarRow(String(d2), count, maxCount));
+      }
+    });
+
+    var sums = Object.keys(stats.sumHist).map(Number);
+    var sumRange = sums.length ? Math.min.apply(null,sums)+"–"+Math.max.apply(null,sums) : "—";
+    addRow("Active First Digits", topDigitsByPosition(stats,0).join(", ") || "—");
+    addRow("Active Second Digits", topDigitsByPosition(stats,1).join(", ") || "—");
+    addRow("Active Third Digits", topDigitsByPosition(stats,2).join(", ") || "—");
+    addRow("Common Sum Range", sumRange);
+    addRow("Most Common Even/Odd Structure", topKey(stats.eoHist) || "—");
+    addRow("Most Common High/Low Structure", topKey(stats.hlHist) || "—");
+    addRow("Double Frequency", Math.round(stats.doubleRate*100) + "%");
+    addRow("Triple Frequency", Math.round(stats.tripleRate*100) + "%");
+    addRow("Current Gap Range", stats.avgGap.toFixed(1));
+    addRow("Recent Repeat Rate", Math.round((stats.doubleRate+stats.tripleRate)*100) + "%");
+  } else {
+    var cpStats = buildCashPopStats(hist);
+    var h3b = document.createElement("h3");
+    h3b.textContent = "Numbers 1–15";
+    heatmapContainer.appendChild(h3b);
+    var maxCount2 = 0;
+    for(var v=1; v<=15; v++){ maxCount2 = Math.max(maxCount2, cpStats.overallCount[v] || 0); }
+    for(var v2=1; v2<=15; v2++){
+      heatmapContainer.appendChild(makeBarRow(String(v2), cpStats.overallCount[v2] || 0, maxCount2));
+    }
+
+    var sortedByCount = Object.keys(cpStats.overallCount).sort(function(a,b){ return cpStats.overallCount[b]-cpStats.overallCount[a]; });
+    var allNums = []; for(var i=1;i<=15;i++) allNums.push(String(i));
+    var coldNums = allNums.filter(function(n){ return !(n in cpStats.overallCount); })
+      .concat(allNums.filter(function(n){ return (n in cpStats.overallCount); }).sort(function(a,b){ return cpStats.overallCount[a]-cpStats.overallCount[b]; }))
+      .slice(0,5);
+    var gapVals = allNums.map(function(n){ return cpStats.timeSinceLast[n] !== undefined ? cpStats.timeSinceLast[parseInt(n,10)] : hist.length; });
+    var avgGapVal = gapVals.length ? (gapVals.reduce(function(a,b){return a+b;},0)/gapVals.length).toFixed(1) : "—";
+
+    var following = "—";
+    if(cpStats.lastNum !== null && cpStats.transitions[cpStats.lastNum]){
+      var t = cpStats.transitions[cpStats.lastNum];
+      var keys = Object.keys(t).sort(function(a,b){ return t[b]-t[a]; });
+      following = keys.slice(0,3).join(", ");
+    }
+
+    addRow("Top Recent Numbers", sortedByCount.slice(0,5).join(", ") || "—");
+    addRow("Cold Numbers", coldNums.join(", ") || "—");
+    addRow("Average Gap Between Appearances", avgGapVal);
+    addRow("Latest Number", hist.length > 0 ? hist[0] : "—");
+    addRow("Most Common Following Numbers", following);
+  }
+}
+
+function makeBarRow(label, count, maxCount){
+  var row = document.createElement("div");
+  row.className = "bar-row";
+  var lbl = document.createElement("div");
+  lbl.className = "bar-label";
+  lbl.textContent = label;
+  var track = document.createElement("div");
+  track.className = "bar-track";
+  var fill = document.createElement("div");
+  fill.className = "bar-fill";
+  var pct = maxCount > 0 ? (count/maxCount*100) : 0;
+  fill.style.width = pct + "%";
+  track.appendChild(fill);
+  var val = document.createElement("div");
+  val.className = "bar-val";
+  val.textContent = count;
+  row.appendChild(lbl);
+  row.appendChild(track);
+  row.appendChild(val);
+  return row;
+}
+
+/* =========================================================
+   PERFORMANCE TAB
+   ========================================================= */
+function renderPerformanceTab(){
+  var list = document.getElementById("performanceList");
+  var posList = document.getElementById("positionAccuracyList");
+  list.innerHTML = "";
+  posList.innerHTML = "";
+
+  function addRow(target, label, value){
+    var li = document.createElement("li");
+    li.innerHTML = '<span class="stat-label">'+label+'</span><span class="stat-value">'+value+'</span>';
+    target.appendChild(li);
+  }
+
+  var totals = {
+    total:0,
+    predExact:0, predBox:0, predPositionsCorrectSum:0, predPositionsPossible:0,
+    predCashScored:0, predCashHits:0,
+    randExact:0, randBox:0,
+    randCashScored:0, randCashHits:0,
+    posCorrect:[0,0,0], posTotal:[0,0,0]
+  };
+
+  GAME_ORDER.forEach(function(gameKey){
+    var type = GAMES[gameKey].type;
+    var preds = loadPredictions(gameKey);
+    preds.forEach(function(rec){
+      if(!rec.scored || !rec.result) return;
+      totals.total++;
+      rec.result.forEach(function(r, idx){
+        if(type === "pick3"){
+          if(rec.mode === "predictive"){
+            if(r.exactHit) totals.predExact++;
+            if(r.boxMatch) totals.predBox++;
+            totals.predPositionsCorrectSum += r.positionsCorrect;
+            totals.predPositionsPossible += 3;
+            var predDigits = digitsOf(rec.predictions[idx]);
+            var actualDigits = digitsOf(rec.actual);
+            for(var p=0;p<3;p++){
+              totals.posTotal[p]++;
+              if(predDigits[p] === actualDigits[p]) totals.posCorrect[p]++;
+            }
+          } else {
+            if(r.exactHit) totals.randExact++;
+            if(r.boxMatch) totals.randBox++;
+          }
+        } else {
+          if(rec.mode === "predictive"){
+            totals.predCashScored++;
+            if(r.hit) totals.predCashHits++;
+          } else {
+            totals.randCashScored++;
+            if(r.hit) totals.randCashHits++;
+          }
+        }
+      });
+    });
+  });
+
+  var predPosAcc = totals.predPositionsPossible > 0 ? Math.round(totals.predPositionsCorrectSum/totals.predPositionsPossible*100) : 0;
+  var predCashRate = totals.predCashScored > 0 ? Math.round(totals.predCashHits/totals.predCashScored*100) : 0;
+  var randCashRate = totals.randCashScored > 0 ? Math.round(totals.randCashHits/totals.randCashScored*100) : 0;
+  var predExactRate = totals.total > 0 ? totals.predExact : 0;
+  var diff = (predCashRate - randCashRate);
+
+  addRow(list, "Total Predictions", totals.total);
+  addRow(list, "Predictive Exact Hits", totals.predExact);
+  addRow(list, "Predictive Box Hits", totals.predBox);
+  addRow(list, "Predictive Position Accuracy", predPosAcc + "%");
+  addRow(list, "Cash Pop Predictive Hit Rate", predCashRate + "%");
+  addRow(list, "Random Exact Hits", totals.randExact);
+  addRow(list, "Random Box Hits", totals.randBox);
+  addRow(list, "Random Cash Pop Hit Rate", randCashRate + "%");
+  addRow(list, "Predictive vs Random Difference", (diff>=0?"+":"") + diff + " pts (Cash Pop)");
+
+  for(var p2=0;p2<3;p2++){
+    var pct = totals.posTotal[p2] > 0 ? Math.round(totals.posCorrect[p2]/totals.posTotal[p2]*100) : 0;
+    addRow(posList, ["First Position","Second Position","Third Position"][p2] + " Accuracy", pct + "%");
+  }
+}
+
+/* =========================================================
+   BACKTEST (walk-forward, no future data leakage)
+   ========================================================= */
+function runBacktest(){
+  var type = currentGameType();
+  var fullHistory = loadHistory(state.currentGame); /* newest first */
+  var chrono = fullHistory.slice().reverse(); /* oldest first */
+  var maxSteps = 200;
+  var minTrain = type === "pick3" ? 15 : 10;
+
+  if(chrono.length <= minTrain){
+    document.getElementById("backtestResults").innerHTML = "";
+    document.getElementById("backtestEmpty").textContent = "Not enough saved history to backtest. Save at least " + (minTrain+1) + " draws first.";
+    document.getElementById("backtestEmpty").style.display = "block";
+    return;
+  }
+
+  var startIdx = Math.max(minTrain, chrono.length - maxSteps);
+  var tested = 0;
+  var predExact=0, predBox=0, predPosCorrectSum=0, predPosPossible=0, predCashHits=0, predCashTotal=0;
+  var randExact=0, randBox=0, randCashHits=0, randCashTotal=0;
+
+  for(var i=startIdx; i<chrono.length; i++){
+    var trainingNewestFirst = chrono.slice(0,i).slice().reverse();
+    var actual = chrono[i];
+    tested++;
+
+    if(type === "pick3"){
+      var predTop3 = getPick3Top3(trainingNewestFirst).top3;
+      var predBest = predTop3[0].value;
+      var r = scorePick3Result(predBest, actual);
+      if(r.exactHit) predExact++;
+      if(r.boxMatch) predBox++;
+      predPosCorrectSum += r.positionsCorrect;
+      predPosPossible += 3;
+
+      var randCand = randomPick3Set()[0];
+      var rr = scorePick3Result(randCand, actual);
+      if(rr.exactHit) randExact++;
+      if(rr.boxMatch) randBox++;
+    } else {
+      var predTop3c = getCashPopTop3(trainingNewestFirst).top3.map(function(x){ return x.value; });
+      predCashTotal++;
+      if(predTop3c.indexOf(actual) !== -1) predCashHits++;
+
+      var randSet = randomCashPopSet();
+      randCashTotal++;
+      if(randSet.indexOf(actual) !== -1) randCashHits++;
+    }
+  }
+
+  var results = document.getElementById("backtestResults");
+  var empty = document.getElementById("backtestEmpty");
+  results.innerHTML = "";
+  empty.style.display = "none";
+
+  function addRow(label, value){
+    var li = document.createElement("li");
+    li.innerHTML = '<span class="stat-label">'+label+'</span><span class="stat-value">'+value+'</span>';
+    results.appendChild(li);
+  }
+
+  addRow("Draws Tested", tested);
+
+  if(type === "pick3"){
+    var exactRate = tested>0 ? Math.round(predExact/tested*100) : 0;
+    var boxRate = tested>0 ? Math.round(predBox/tested*100) : 0;
+    var posAcc = predPosPossible>0 ? Math.round(predPosCorrectSum/predPosPossible*100) : 0;
+    var randExactRate = tested>0 ? Math.round(randExact/tested*100) : 0;
+    var randBoxRate = tested>0 ? Math.round(randBox/tested*100) : 0;
+    addRow("Predictive Exact Hit Rate", exactRate + "%");
+    addRow("Predictive Box Hit Rate", boxRate + "%");
+    addRow("Predictive Position Accuracy", posAcc + "%");
+    addRow("Random Exact Hit Rate", randExactRate + "%");
+    addRow("Random Box Hit Rate", randBoxRate + "%");
+    addRow("Predictive vs Random (Exact)", ((exactRate-randExactRate)>=0?"+":"") + (exactRate-randExactRate) + " pts");
+  } else {
+    var predRate = predCashTotal>0 ? Math.round(predCashHits/predCashTotal*100) : 0;
+    var randRate = randCashTotal>0 ? Math.round(randCashHits/randCashTotal*100) : 0;
+    addRow("Predictive Top-3 Hit Rate", predRate + "%");
+    addRow("Random Baseline Hit Rate", randRate + "%");
+    addRow("Predictive vs Random Difference", ((predRate-randRate)>=0?"+":"") + (predRate-randRate) + " pts");
+  }
+}
+
+/* =========================================================
+   EXPORT / IMPORT
+   ========================================================= */
+function handleExportData(){
+  var data = { exportedAt: new Date().toISOString(), games: {} };
+  GAME_ORDER.forEach(function(key){
+    data.games[key] = {
+      history: loadHistory(key),
+      predictions: loadPredictions(key)
+    };
+  });
+  var blob = new Blob([JSON.stringify(data,null,2)], { type:"application/json" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = "md-va-lottery-engine-backup.json";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast("Data exported.");
+}
+
+function handleImportData(file){
+  var reader = new FileReader();
+  reader.onload = function(){
+    try{
+      var data = JSON.parse(reader.result);
+      if(!data.games) throw new Error("Invalid file");
+      GAME_ORDER.forEach(function(key){
+        if(data.games[key]){
+          if(Array.isArray(data.games[key].history)) storeHistory(key, data.games[key].history);
+          if(Array.isArray(data.games[key].predictions)) storePredictions(key, data.games[key].predictions);
+        }
+      });
+      showToast("Data imported.");
+      loadGameIntoUI();
+    }catch(e){
+      showToast("Import failed: invalid file.");
+    }
+  };
+  reader.readAsText(file);
+}
+
+/* =========================================================
+   TAB NAVIGATION
+   ========================================================= */
+function switchTab(tabName){
+  document.querySelectorAll(".tab-panel").forEach(function(el){ el.classList.remove("active"); });
+  document.getElementById("tab-"+tabName).classList.add("active");
+  document.querySelectorAll(".nav-btn").forEach(function(btn){
+    btn.classList.toggle("active", btn.getAttribute("data-tab") === tabName);
+  });
+  if(tabName === "analysis") renderAnalysisTab();
+  if(tabName === "performance") renderPerformanceTab();
+  if(tabName === "history"){ renderSavedHistory(); renderPredictionHistory(); }
+  window.scrollTo(0,0);
+}
+
+/* =========================================================
+   EVENT WIRING
+   ========================================================= */
+function init(){
+  populateGameSelect();
+  loadGameIntoUI();
+  setMode("predictive");
+
+  document.getElementById("gameSelect").addEventListener("change", function(e){
+    state.currentGame = e.target.value;
+    loadGameIntoUI();
+  });
+
+  document.getElementById("modePredictiveBtn").addEventListener("click", function(){ setMode("predictive"); });
+  document.getElementById("modeRandomBtn").addEventListener("click", function(){ setMode("random"); });
+
+  document.getElementById("generateBtn").addEventListener("click", handleGenerate);
+  document.getElementById("saveHistoryBtn").addEventListener("click", handleSaveHistory);
+  document.getElementById("clearBtn").addEventListener("click", handleClearRequest);
+  document.getElementById("clearConfirmYes").addEventListener("click", handleClearConfirmed);
+  document.getElementById("clearConfirmNo").addEventListener("click", handleClearCancelled);
+  document.getElementById("autoSyncBtn").addEventListener("click", function(){ tryAutoSync(state.currentGame); });
+
+  document.getElementById("exportDataBtn").addEventListener("click", handleExportData);
+  document.getElementById("importDataFile").addEventListener("change", function(e){
+    if(e.target.files && e.target.files[0]) handleImportData(e.target.files[0]);
+  });
+
+  document.querySelectorAll(".window-select button").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      document.querySelectorAll(".window-select button").forEach(function(b){ b.classList.remove("active"); });
+      btn.classList.add("active");
+      state.analysisWindow = btn.getAttribute("data-window");
+      renderAnalysisTab();
+    });
+  });
+
+  document.getElementById("runBacktestBtn").addEventListener("click", runBacktest);
+
+  document.querySelectorAll(".nav-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){ switchTab(btn.getAttribute("data-tab")); });
+  });
+}
+
+document.addEventListener("DOMContentLoaded", init);
+
+})();
+</script>
+</body>
+</html>
