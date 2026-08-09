@@ -171,6 +171,7 @@ label.field-label{
 .pred-card .pred-score-label{color:var(--muted);font-size:0.75rem;margin-top:4px;}
 .pred-card .pred-score{font-size:1.3rem;font-weight:700;color:var(--blue);}
 .pred-card.random .pred-score{color:var(--green);}
+.pred-card.placeholder .pred-number{color:var(--muted);}
 .stat-list{list-style:none;margin:0;padding:0;}
 .stat-list li{
   display:flex;
@@ -339,9 +340,10 @@ input[type="file"]{color:var(--muted);font-size:0.8rem;width:100%;}
       <div id="saveStatus" class="small-muted" style="margin-top:8px;"></div>
     </div>
 
-    <div class="section" id="predictionsSection" style="display:none;">
-      <h2 id="predictionsHeading">Predictions</h2>
+    <div class="section" id="predictionsSection">
+      <h2>Machine Output</h2>
       <div class="pred-cards" id="predictionsOutput"></div>
+      <p class="small-muted" id="predictionsHint" style="margin:10px 0 0 0;">Choose a mode, enter recent draws if using Predictive, then generate.</p>
     </div>
 
     <div class="section" id="machineAnalysisSection" style="display:none;">
@@ -1026,7 +1028,7 @@ function loadGameIntoUI(){
     ? "One result per line, most recent first (e.g. 792)."
     : "One result per line, most recent first (numbers 1-15).";
   textarea.placeholder = type === "pick3" ? "462\n228\n953\n280\n792" : "6\n10\n8\n15\n3";
-  document.getElementById("predictionsSection").style.display = "none";
+  renderEmptyPredictions();
   document.getElementById("machineAnalysisSection").style.display = "none";
   document.getElementById("comparisonSection").style.display = "none";
   document.getElementById("saveStatus").textContent = "";
@@ -1096,15 +1098,31 @@ function getWorkingHistoryFromTextarea(){
   return parsed.valid;
 }
 
-function renderPredictions(type, predictiveDisplay, randomDisplay){
-  var section = document.getElementById("predictionsSection");
-  var heading = document.getElementById("predictionsHeading");
+function renderEmptyPredictions(){
   var output = document.getElementById("predictionsOutput");
-  section.style.display = "block";
+  document.getElementById("predictionsHint").style.display = "block";
+  output.innerHTML = "";
+  for(var i=0;i<3;i++){
+    var card = document.createElement("div");
+    card.className = "pred-card placeholder";
+    var label = document.createElement("div");
+    label.className = "pred-label";
+    label.textContent = "Prediction " + (i+1);
+    var number = document.createElement("div");
+    number.className = "pred-number";
+    number.textContent = "—";
+    card.appendChild(label);
+    card.appendChild(number);
+    output.appendChild(card);
+  }
+}
+
+function renderPredictions(type, predictiveDisplay, randomDisplay){
+  var output = document.getElementById("predictionsOutput");
+  document.getElementById("predictionsHint").style.display = "none";
   output.innerHTML = "";
 
   var setToShow = state.mode === "predictive" ? predictiveDisplay : randomDisplay;
-  heading.textContent = state.mode === "predictive" ? "Predictions" : "Random Draw";
 
   setToShow.forEach(function(item, idx){
     var card = document.createElement("div");
